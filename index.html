@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中招体育成绩查询</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .card {
+            background: white;
+            width: 100%;
+            max-width: 480px;
+            border-radius: 16px;
+            padding: 30px 25px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+        .title {
+            text-align: center;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 25px;
+            color: #333;
+        }
+        .form-item {
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-size: 14px;
+        }
+        select, input {
+            width: 100%;
+            padding: 12px 8px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            transition: border 0.2s;
+         
+        }
+        select:focus, input:focus {
+            border-color: #409eff;
+        }
+        .query-btn {
+            width: 100%;
+            padding: 13px;
+            background-color: #409eff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-top: 10px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .query-btn:hover {
+            background-color: #338eef;
+        }
+        .result {
+            margin-top: 25px;
+            padding: 18px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 16px;
+            display: none;
+        }
+        .success {
+            background-color: #e6f7ff;
+            color: #0066cc;
+            border: 1px solid #b3d8ff;
+        }
+        .error {
+            background-color: #fff2f2;
+            color: #cc0000;
+            border: 1px solid #ffb3b3;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="title">学生中招体育成绩查询</div>
+
+    <div class="form-item">
+        <label>选择学校</label>
+        <select id="school">
+            <option value="">请选择学校</option>
+        </select>
+    </div>
+
+    <div class="form-item">
+        <label>选择班级</label>
+        <select id="className">
+            <option value="">请先选择学校</option>
+        </select>
+    </div>
+
+    <div class="form-item">
+        <label>输入学生姓名</label>
+        <input type="text" id="name" placeholder="请输入准确姓名" autocomplete="off">
+    </div>
+
+    <button class="query-btn" onclick="searchScore()">立即查询</button>
+
+    <div id="result" class="result"></div>
+</div>
+
+<script>
+// 测试数据（可自行扩展到1000条）
+const students = [
+  { school: "阳光小学", class: "一年级1班", name: "张三", score: "92" },
+  { school: "阳光小学", class: "一年级1班", name: "李四", score: "88" },
+  { school: "阳光小学", class: "二年级2班", name: "王五", score: "95" },
+  { school: "阳光小学", class: "二年级2班", name: "赵六", score: "76" },
+  { school: "星光小学", class: "三年级1班", name: "钱七", score: "90" },
+  { school: "星光小学", class: "三年级1班", name: "孙八", score: "85" },
+  { school: "星光小学", class: "四年级3班", name: "周九", score: "97" },
+  { school: "星光小学", class: "四年级3班", name: "吴十", score: "81" },
+  { school: "实验一小", class: "五年级2班", name: "郑十一", score: "93" },
+  { school: "实验一小", class: "五年级2班", name: "王十二", score: "89" }
+];
+
+// 加载学校下拉框
+function loadSchools() {
+    const schoolSet = new Set();
+    students.forEach(item => schoolSet.add(item.school));
+    const sel = document.getElementById("school");
+    schoolSet.forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        sel.appendChild(opt);
+    });
+}
+
+// 学校改变 → 加载班级
+document.getElementById("school").addEventListener("change", function () {
+    const school = this.value;
+    const classSel = document.getElementById("className");
+    classSel.innerHTML = '<option value="">请选择班级</option>';
+    if (!school) return;
+
+    const classSet = new Set();
+    students.forEach(item => {
+        if (item.school === school) classSet.add(item.class);
+    });
+    classSet.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c;
+        opt.textContent = c;
+        classSel.appendChild(opt);
+    });
+});
+
+// 查询逻辑（精确匹配）
+function searchScore() {
+    const school = document.getElementById("school").value;
+    const className = document.getElementById("className").value;
+    const name = document.getElementById("name").value.trim();
+    const resultBox = document.getElementById("result");
+
+    if (!school || !className || !name) {
+        showResult("请完整选择学校、班级并输入姓名", false);
+        return;
+    }
+
+    const target = students.find(s =>
+        s.school === school &&
+        s.class === className &&
+        s.name === name
+    );
+
+    if (target) {
+        showResult(`✅ 查询成功！${name} 的分数是：${target.score} 分`, true);
+    } else {
+        showResult("❌ 未找到该学生，请检查学校、班级或姓名是否正确", false);
+    }
+}
+
+function showResult(text, isSuccess) {
+    const resultBox = document.getElementById("result");
+    resultBox.textContent = text;
+    resultBox.style.display = "block";
+    resultBox.className = "result " + (isSuccess ? "success" : "error");
+}
+
+window.onload = loadSchools;
+</script>
+</body>
+</html>
